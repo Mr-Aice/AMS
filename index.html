@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admission System: tree walkthrough</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef2f7;--card:#fff;--line:#c3cddb;--text:#16202e;--dim:#5b6b80;--ink:#2b3a8c;--amb:#d98a00;--ambs:#f2c46b;--grn:#1f9d63;--grnb:#dcf5e8;--code:#e6ebf4;--bad:#c2383b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1420;--card:#161e2e;--line:#2c3850;--text:#e6ebf4;--dim:#8d9bb2;--ink:#8e9dff;--amb:#f5b335;--ambs:#8a6a24;--grn:#43d08c;--grnb:#133a2b;--code:#0b101a;--bad:#ff7b7e}}
+:root[data-theme="dark"]{--bg:#0e1420;--card:#161e2e;--line:#2c3850;--text:#e6ebf4;--dim:#8d9bb2;--ink:#8e9dff;--amb:#f5b335;--ambs:#8a6a24;--grn:#43d08c;--grnb:#133a2b;--code:#0b101a;--bad:#ff7b7e}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{height:100%;margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);flex-shrink:0}
+h1{margin:0;font-size:1.15rem;letter-spacing:-.01em}
+.ds{font-size:.72rem;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--card)}
+.ds b{color:var(--text)}.ds ul{columns:2;column-gap:22px;margin:2px 0 0;padding-left:14px}
+.ws{flex:1;min-height:0;display:flex;gap:14px;padding:14px}
+.rail{width:300px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.pan{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0;transition:opacity .25s}
+.pan h2{margin:0 0 4px;font-size:.82rem;color:var(--dim);font-weight:600}
+.pan h2 code{font-size:.76rem}
+#pT{flex:0 0 46%;display:flex;gap:12px;min-height:0}
+.cell{display:flex;flex-direction:column;min-width:0;min-height:0}
+.cell svg{flex:1 1 0;height:0;min-height:0;width:100%}
+.dv{flex:0 0 14px;cursor:row-resize;display:flex;align-items:center;justify-content:center;touch-action:none}
+.dv::before{content:"";width:64px;height:4px;border-radius:2px;background:var(--line)}
+.dv:hover::before{background:var(--amb)}
+#pB{flex:1;min-height:0;display:flex;flex-direction:column}
+.solo #pm,.solo #pc{opacity:.25}
+.lgd{font-size:.74rem;color:var(--dim);margin-bottom:2px}
+.lgd i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--text);margin:0 4px 0 10px;vertical-align:-1px}
+.lgd i:first-child{margin-left:0}.lgd i.b{border-style:dashed;border-color:var(--dim)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.tabs button{padding:4px 11px}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bd{margin-left:6px;font-weight:400;opacity:.75}
+.g4{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);grid-template-columns:repeat(4,minmax(0,1fr))}
+#pB>.hd{font-size:1rem;color:var(--text);margin:0 0 6px}
+.g4 .cell{padding:0 10px}.g4 .cell:first-child{padding-left:0}.g4 .cell:last-child{padding-right:0}.g4 .cell+.cell{border-left:1px solid var(--line)}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 12px;border-radius:7px;cursor:pointer}
+button.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#sc{width:100%;accent-color:var(--ink);margin:2px 0}
+#cnt{color:var(--dim);font-variant-numeric:tabular-nums;font-size:.82rem}
+.nar h3{margin:0 0 2px;font-size:1.02rem}
+.nar .d{margin:0 0 8px;color:var(--dim)}
+pre{margin:0 0 8px;padding:8px 10px;background:var(--code);border-radius:6px;overflow-x:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.chip{display:inline-block;margin:0 4px 5px 0;padding:1px 9px;border:1px solid var(--line);border-radius:12px;font-size:.76rem}
+.chip.ok{color:var(--grn);border-color:var(--grn)}.chip.no{color:var(--bad);border-color:var(--bad);font-weight:700}.chip.na{opacity:.45}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+td,th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--dim);font-weight:600}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.82rem}.fl b{display:block;color:var(--dim)}.fl small{display:block;color:var(--dim)}
+.mb{display:grid;grid-template-columns:76px 1fr 56px;gap:8px;align-items:center;font-size:.8rem;margin:4px 0}
+.mb div{height:10px;background:var(--code);border-radius:5px;overflow:hidden}.mb i{display:block;height:100%;background:var(--grn);transition:width .3s}.mb i.x{background:var(--bad)}
+.mb b{text-align:right}
+.sv{margin:6px 0 0;font-weight:700;color:var(--grn)}.cap{margin:2px 0 0;font-size:.72rem;color:var(--dim)}
+.nd circle{fill:var(--card);stroke:var(--text);stroke-width:1.8}
+.nd.rf circle{stroke:var(--dim);stroke-dasharray:5 4}
+.nd text{fill:var(--text);text-anchor:middle}
+.nd .s{fill:var(--dim);font-size:10px}.nd .v{font-size:12px;font-weight:600}.nd .pt{fill:var(--ink);font:9.5px ui-monospace,Menlo,Consolas,monospace}.nd .l{font-size:13px;font-weight:700}
+.nd.pth circle{stroke:var(--ambs);stroke-width:3}
+.nd.cur circle{stroke:var(--amb);stroke-width:4;fill:var(--code)}
+.nd.nw circle{stroke:var(--grn);stroke-width:3.5;fill:var(--grnb)}
+.eg{stroke:var(--line);stroke-width:1.8;fill:none}.eg.h{stroke:var(--amb);stroke-width:3}.eg.g{stroke:var(--grn);stroke-width:3}
+.nul{fill:var(--dim);font-size:13px;text-anchor:middle}
+@media(prefers-reduced-motion:no-preference){.nd.nw circle{animation:pop .35s ease-out;transform-box:fill-box;transform-origin:center}@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}}
+@media(max-width:900px){body{height:auto;overflow:auto}.ws{flex-direction:column}.rail{width:auto;overflow:visible}.stage{height:880px}.dv{display:none}.top{flex-wrap:wrap}}
+.mo{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,12,22,.74)}
+.mo[hidden]{display:none}
+.dlg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 32px;max-width:580px;width:100%;text-align:center}
+.dlg h2{margin:0 0 14px;font-size:1.05rem;color:var(--dim)}
+.dlg .big{margin:0;font-size:1.35rem;line-height:1.35}.dlg .big b{color:var(--grn)}
+.dlg .sub{margin:4px 0 0;color:var(--dim);font-size:.9rem}
+.dlg hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.dlg .btns{margin:20px 0 8px}
+</style></head><body>
+<div class="top"><h1>Admission System: tree walkthrough</h1>
+<aside class="ds" aria-label="Data structures used"><b>Data structures used</b><ul>
+<li>BST by merit: the only records</li>
+<li>20 BSTs of pointers</li>
+<li>BST by CNIC: duplicate check</li>
+<li>Pointers: one record, many refs</li>
+<li>Reverse in-order: merit list</li>
+<li>Text file per list</li></ul></aside></div>
+<div class="ws" id="mn">
+<aside class="rail">
+<div class="pan"><div class="btns"><button id="pv">Back</button><button id="nx" class="p">Next step</button><button id="pl">Auto-play</button><button id="rs">Reset</button></div><input id="sc" type="range" min="0" value="0" aria-label="Step"><div id="cnt"></div></div>
+<div class="pan nar" aria-live="polite"><h3 id="ti"></h3><p class="d" id="ds"></p><pre id="cd"></pre><div id="ch"></div><div id="ls"></div></div>
+<div class="pan" id="mem"></div>
+</aside>
+<main class="stage">
+<div id="pT"><div class="pan cell" id="pm" style="flex:3"><h2><code>studenttree</code>: every record stored once</h2><div class="lgd"><i></i>owns the record<i class="b"></i>pointer only</div><svg id="t-main"></svg></div>
+<div class="pan cell" id="pc" style="flex:2"><h2><code>cnic_merit</code>: duplicate check</h2><svg id="t-cnic"></svg></div></div>
+<div class="dv" id="dv" title="Drag to resize panels"></div>
+<div class="pan" id="pB"><h2 class="hd">Merit Lists</h2><div class="tabs" id="tabs" role="tablist"></div><div class="g4" id="g4"></div></div>
+</main></div>
+<div class="mo" id="mo" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Memory saved by storing each record once</h2><div id="mb"></div><div class="btns"><button id="mc" class="p">Close</button><button id="mr">Replay</button></div><p class="cap">Estimate: ~416 B per record, 32 B per list node (64-bit)</p></div></div>
+<script>
+const D=[['it','IT'],['law','Law'],['bba','BBA'],['commerce','Commerce'],['english','English']],C=[['o','Open'],['r','Reserved'],['s','Sports'],['p','Province']];
+const mk=()=>({root:null}),T={main:mk(),cnic:mk()};D.forEach(([d])=>C.forEach(([c])=>T[d+c]=mk()));
+const dn=d=>D.find(x=>x[0]===d)[1],cn=c=>C.find(x=>x[0]===c)[1],NM=k=>dn(k.slice(0,-1))+' / '+cn(k.slice(-1));
+const S=[
+{n:'Ali Raza',s:'Ali',c:'3520198761234',a:20,m:900,i:850,t:70,h:0,late:0,to:['ito','bbao']},
+{n:'Sara Khan',s:'Sara',c:'3410112233445',a:19,m:1000,i:980,t:85,h:1,late:0,to:['ito','its','lawo']},
+{n:'Bilal Ahmed',s:'Bilal',c:'3630155566677',a:22,m:800,i:760,t:60,h:0,late:1,to:['bbao','commerceo']},
+{n:'Usman Tariq',s:'Usman',c:'3550177788899',a:23,m:700,i:720,t:55,h:0,late:2,to:['ito']},
+{n:'Hina Malik',s:'Hina',c:'3520100099988',a:21,m:950,i:900,t:90,h:0,late:0,to:['ito','englisho','bbar']},
+{n:'Ali Raza',s:'Ali',c:'3520198761234',a:20,m:900,i:850,t:70,h:0,late:0,dup:1,to:[]},
+{n:'Zara Iqbal',s:'Zara',c:'3740166677788',a:19,m:880,i:820,t:75,h:1,late:0,to:['bbao','its','englishp']}];
+let uid=0,LIST=null,CUR='it';const REG={},FR=[];
+const snap=()=>JSON.parse(JSON.stringify(T)),f2=x=>x.toFixed(2);
+const meritOf=s=>{const hf=s.h?10:0,a=(((0.25*s.m)+s.i)*75+hf)/((0.25*1100)+1100),b=Math.floor(s.t*25/100);return{a,b,v:a+b-s.late*2}};
+function ins(k,key,lab,sub,ptr){const t=T[k],nd={id:++uid,k:key,lab,sub,ptr,l:null,r:null};REG[nd.id]=nd;const path=[];
+ if(!t.root){t.root=nd;return{path,nd}}let c=t.root;
+ for(;;){const cm=key<c.k?-1:1;path.push({id:c.id,cm});const d=cm<0?'l':'r';if(!c[d]){c[d]=nd;return{path,nd}}c=c[d]}}
+function find(k,key){let c=T[k].root;const path=[];while(c){if(key===c.k)return{path,hit:c};path.push(c.id);c=key<c.k?c.l:c.r}return{path}}
+function F(t,d,code,hl,tr,x){x=x||{};if(x.dept)CUR=x.dept;FR.push({t,d,code,hl:hl||{},tr:tr||snap(),ls:LIST&&LIST.slice(),ch:x.chips,dept:CUR,solo:x.solo,free:x.free,modal:x.modal})}
+const chips=L=>{let bad=0;return L.map(([l,p])=>bad?[l,null]:p?[l,1]:(bad=1,[l,0]))};
+F('Empty trees','studenttree, cnic_merit and 20 list trees start as NULL.','stdtree* studenttree = new stdtree();\ncattree* ito = new cattree();  // x20');
+S.forEach((s,ix)=>{
+ const q=meritOf(s),ptr='@'+(0x1a40+ix*0x58).toString(16).toUpperCase();
+ const L=[['CNIC format',s.c[0]>'0'&&s.c[0]<='6'&&s.c.length===13],['New CNIC',!s.dup],['Age 18-24',s.a>=18&&s.a<=24],['Test >= 50',s.t>=50&&s.t<=100],['Marks 363-1100',s.m>=363&&s.m<=1100&&s.i>=363&&s.i<=1100],['Gap < 4',s.late<4],['Merit >= 60',q.v>=60]];
+ if(s.dup){const r=find('cnic',s.c);F(`${s.n} applies again`,'CNIC already in the tree: rejected, nothing inserted.','else if (cnic_merit->find(cnic)) goto cniclabel;',{cnic:{path:r.path,cur:r.hit.id}},null,{chips:chips(L)});return}
+ if(q.v<60){F(s.n,`Final merit ${f2(q.v)} is below 60: rejected, nothing inserted.`,'if (merit < 60) { /* not eligible */ }',{},null,{chips:chips(L)});return}
+ F(s.n,`Final merit ${f2(q.v)} = a ${f2(q.a)} + b ${q.b} - gap ${s.late*2}`,'merit = meritt(matric, inter, test, hafiz, late);',{},null,{chips:chips(L)});
+ const pre=snap(),r=ins('main',q.v,s.s,f2(q.v),ptr),post=snap();
+ if(!r.path.length)F(`${s.s} becomes the root`,`The only copy of the record: ${ptr}`,'if (this->root == NULL) this->root = newNode;',{main:{nw:r.nd.id}},post);
+ else{r.path.forEach((p,j)=>F(`${s.s} vs ${REG[p.id].lab}`,`${f2(q.v)} ${p.cm<0?'<':'>='} ${f2(REG[p.id].k)}: go ${p.cm<0?'left':'right'}`,'if (merit < currentnode->getmerit())',{main:{cur:p.id,path:r.path.slice(0,j).map(x=>x.id)}},pre));
+  const lp=r.path[r.path.length-1];F(`${s.s} stored in studenttree`,`The only copy of the record: ${ptr}`,`currentnode->set${lp.cm<0?'Left':'Right'}(newNode);`,{main:{nw:r.nd.id,path:r.path.map(x=>x.id)}},post)}
+ s.to.forEach(k=>{const r2=ins(k,q.v,s.s,f2(q.v),ptr);
+  F(`${s.s} to ${NM(k)}`,`Stores pointer ${ptr} only, no copy.`,`${k}->insert(ptr, merit);`,{[k]:{nw:r2.nd.id,path:r2.path.map(x=>x.id)}},null,{dept:k.slice(0,-1)})});
+ const r3=ins('cnic',s.c,s.s,'...'+s.c.slice(-4),ptr);
+ F(`${s.s} to CNIC index`,`Key ...${s.c.slice(-4)} points to ${ptr}.`,'cnic_merit->insert(cnic, merit, ptr);',{cnic:{nw:r3.nd.id,path:r3.path.map(x=>x.id)}})});
+const topN=(k,n)=>{const o=[];(function w(x){if(!x)return;w(x.r);o.push(x);w(x.l)})(T[k].root);return o.slice(0,n)};
+const rows=o=>o.map((n,i)=>({sr:i+1,n:n.lab,v:n.sub,p:n.ptr})),SO={solo:1};
+F('Each list has its own file','IT: ito.txt, itr.txt, its.txt, itp.txt','ito->save("ito");  // Saved_data/Sub_files/ito.txt',{},null,{dept:'it',solo:1});
+const ord=topN('ito',9);LIST=[];
+ord.forEach((n,i)=>{LIST.push(rows([n])[0]);LIST[i].sr=i+1;F(`IT / Open: rank ${i+1}`,`${n.lab}, final merit: ${n.sub}`,'print(right); visit; print(left);',{ito:{cur:n.id,path:ord.slice(0,i).map(x=>x.id)}},null,SO)});
+LIST=rows(ord.slice(0,2));F('IT selects 2 seats','Reads IT / Open only.','if (ss < s) { print row; ss++; } else return;',{ito:{path:ord.slice(0,2).map(x=>x.id)}},null,SO);
+const bo=topN('bbao',2);LIST=rows(bo);F('BBA does the same, separately','BBA / Open, 2 seats.','bbao->print(seats, start);',{bbao:{path:bo.map(x=>x.id)}},null,{dept:'bba',solo:1});
+LIST=null;F('Pick any department','Each needs only its own 4 lists. Click a tab.','dept->print(seats, start);',{},null,{dept:'it',solo:1,free:1});
+F('Memory saved','Close the pop-up to keep exploring.','',{},null,{dept:'it',modal:1});
+const $=id=>document.getElementById(id);
+const DX=98,DY=92,RR=36;
+function draw(svg,t,h,own,kl,mw,mh){h=h||{};const P=new Map(),pa=new Set(h.path||[]);let i=0,md=0;
+ svg.setAttribute('preserveAspectRatio','xMidYMin meet');
+ (function w(n,d){if(!n)return;w(n.l,d+1);P.set(n.id,{x:i++*DX+DX/2,y:d*DY+44,n});md=Math.max(md,d);w(n.r,d+1)})(t.root,0);
+ const W=Math.max(i*DX,mw),H=Math.max(md*DY+100,mh),ox=(W-i*DX)/2;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ if(!t.root){svg.innerHTML=`<text class="nul" x="${W/2}" y="40">empty (root = NULL)</text>`;return}
+ let e='',g='';
+ P.forEach(({x,y,n})=>{x+=ox;[n.l,n.r].forEach(c=>{if(!c)return;const q=P.get(c.id),qx=q.x+ox,dx=qx-x,dy=q.y-y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,cl=c.id===h.nw?'g':(pa.has(n.id)&&(pa.has(c.id)||c.id===h.cur))?'h':'';
+   e+=`<path class="eg ${cl}" d="M${x+ux*RR} ${y+uy*RR}L${qx-ux*RR} ${q.y-uy*RR}"/>`});
+  const st=n.id===h.nw?'nw':n.id===h.cur?'cur':pa.has(n.id)?'pth':'';
+  g+=`<g class="nd ${own?'':'rf'} ${st}"><circle cx="${x}" cy="${y}" r="${RR}"/><text class="l" x="${x}" y="${y-9}">${n.lab}</text><text class="s" x="${x}" y="${y+5}">${kl}</text><text class="v" x="${x}" y="${y+19}">${n.sub}</text><text class="pt" x="${x}" y="${y+RR+13}">${own?'rec ':'→ '}${n.ptr}</text></g>`});
+ svg.innerHTML=e+g}
+const cnt=t=>{let n=0;(function w(x){if(x){n++;w(x.l);w(x.r)}})(t.root);return n};
+const kb=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB';
+let k=0,tm=null,ov=null,closed=false;const sc=$('sc');sc.max=FR.length-1;
+$('g4').innerHTML=C.map((c,i)=>`<div class="cell"><h2 id="h${i}"></h2><svg id="t-c${i}"></svg></div>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){ov=b.dataset.d;render()}};
+function render(){const f=FR[k],dp=ov||f.dept;
+ draw($('t-main'),f.tr.main,f.hl.main,true,'final merit:',480,284);draw($('t-cnic'),f.tr.cnic,f.hl.cnic,false,'CNIC:',480,284);
+ $('mn').classList.toggle('solo',!!f.solo);
+ $('tabs').innerHTML=D.map(([d,n])=>`<button role="tab" data-d="${d}" aria-selected="${d===dp}">${n} Merit Lists<span class="bd">${C.reduce((a,[c])=>a+cnt(f.tr[d+c]),0)}</span></button>`).join('');
+ C.forEach(([c,n],i)=>{const key=dp+c;$('h'+i).innerHTML=`${n} <code>(${key})</code>: ${cnt(f.tr[key])}`;draw($('t-c'+i),f.tr[key],f.hl[key],false,'final merit:',294,284)});
+ $('ti').textContent=f.t;$('ds').textContent=f.d;$('cd').textContent=f.code;$('cd').style.display=f.code?'':'none';
+ $('ch').innerHTML=f.ch?f.ch.map(([l,s])=>`<span class="chip ${s===1?'ok':s===0?'no':'na'}">${s===1?'✓ ':s===0?'✗ ':''}${l}</span>`).join(''):'';
+ $('ls').innerHTML=f.free?'<div class="fl">'+C.map(([c,n])=>{const o=[];(function w(x){if(!x)return;w(x.r);o.push(x);w(x.l)})(f.tr[dp+c].root);return `<div><b>${n}</b>${o.slice(0,2).map((x,i)=>`${i+1}. ${x.lab}<small>final merit: ${x.sub}</small>`).join('')||'-'}</div>`}).join('')+'</div>'
+  :f.ls?'<table><tr><th>Sr#</th><th>Name</th><th>Final merit</th><th>Record</th></tr>'+f.ls.map(r=>`<tr><td>${r.sr}</td><td>${r.n}</td><td>${r.v}</td><td>${r.p}</td></tr>`).join('')+'</table>':'';
+ let R=cnt(f.tr.main),E=0;D.forEach(([d])=>C.forEach(([c])=>E+=cnt(f.tr[d+c])));
+ const sh=R*416+E*32,cp=R*416+E*448,pc=cp?Math.round((cp-sh)/cp*100):0;
+ $('mem').innerHTML=`<h2>Memory: ${R} records, ${E} list entries</h2><div class="mb"><span>This design</span><div><i style="width:${cp?sh/cp*100:0}%"></i></div><b>${kb(sh)}</b></div><div class="mb"><span>If copied</span><div><i class="x" style="width:${cp?100:0}%"></i></div><b>${kb(cp)}</b></div><p class="sv">Saved ${kb(cp-sh)} (${pc}%)</p><p class="cap">Estimate: ~416 B per record, 32 B per list node (64-bit)</p>`;
+ if(f.modal){const per=R?E/R:0,E2=Math.round(1e4*per);$('mb').innerHTML=`<p class="big">For just <b>${R}</b> applicants, <b>${kb(E*416)}</b> was saved</p><p class="sub">${E} list nodes hold a pointer instead of a full copy</p><hr><p class="big">For <b>10,000</b> applicants, it can be as much as <b>${kb(E2*416)}</b></p><p class="sub">about ${E2.toLocaleString('en-US')} nodes at ${per.toFixed(1)} lists per applicant: ${kb(1e4*416+E2*32)} used instead of ${kb(1e4*416+E2*448)}</p>`}
+ const wasHid=$('mo').hidden;$('mo').hidden=!(f.modal&&!closed);if(wasHid&&!$('mo').hidden)$('mc').focus();
+ $('cnt').textContent=`Step ${k+1} / ${FR.length}`;sc.value=k;$('pv').disabled=k===0;$('nx').disabled=k===FR.length-1}
+function show(n){k=Math.max(0,Math.min(FR.length-1,n));ov=null;closed=false;render()}
+function stop(){clearInterval(tm);tm=null;$('pl').textContent='Auto-play'}
+$('nx').onclick=()=>{stop();show(k+1)};$('pv').onclick=()=>{stop();show(k-1)};$('rs').onclick=()=>{stop();show(0)};
+sc.oninput=()=>{stop();show(+sc.value)};
+$('pl').onclick=()=>{if(tm){stop();return}if(k>=FR.length-1)show(0);$('pl').textContent='Pause';tm=setInterval(()=>{if(k>=FR.length-1){stop();return}show(k+1)},1700)};
+const dv=$('dv'),pT=$('pT');
+dv.onpointerdown=e=>{dv.setPointerCapture(e.pointerId);const y0=e.clientY,h0=pT.getBoundingClientRect().height,mx=dv.parentNode.getBoundingClientRect().height-200;
+ dv.onpointermove=m=>{pT.style.flexBasis=Math.max(140,Math.min(mx,h0+m.clientY-y0))+'px'};dv.onpointerup=()=>{dv.onpointermove=null}};
+$('mc').onclick=()=>{closed=true;$('mo').hidden=true};$('mr').onclick=()=>{stop();show(0)};
+document.onkeydown=e=>{if(e.key==='Escape'&&!$('mo').hidden){closed=true;$('mo').hidden=true}};
+show(0);
+</script></body></html>
